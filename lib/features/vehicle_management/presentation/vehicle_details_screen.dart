@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import 'adaptive_entry_modal.dart';
+import 'brazilian_odometer.dart';
 import '../data/vehicle_repository.dart';
 import '../domain/vehicle.dart';
 import 'vehicle_form_screen.dart';
@@ -41,10 +42,9 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
   String _maintenanceFilter = 'Todas';
 
   Future<void> _editVehicle() async {
-    final updatedVehicle = await Navigator.of(context).push<Vehicle>(
-      MaterialPageRoute(
-        builder: (_) => VehicleFormScreen(initialVehicle: _vehicle),
-      ),
+    final updatedVehicle = await showAdaptiveEntryModal<Vehicle>(
+      context: context,
+      builder: (_) => VehicleFormScreen(initialVehicle: _vehicle),
     );
     if (updatedVehicle == null) return;
     await widget.vehicleRepository.saveVehicle(updatedVehicle);
@@ -103,12 +103,11 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
   }
 
   Future<void> _createMaintenance({MaintenanceRecord? initialRecord}) async {
-    final record = await Navigator.of(context).push<MaintenanceRecord>(
-      MaterialPageRoute(
-        builder: (_) => MaintenanceFormScreen(
-          vehicle: _vehicle,
-          initialRecord: initialRecord,
-        ),
+    final record = await showAdaptiveEntryModal<MaintenanceRecord>(
+      context: context,
+      builder: (_) => MaintenanceFormScreen(
+        vehicle: _vehicle,
+        initialRecord: initialRecord,
       ),
     );
     if (record == null || !mounted) return;
@@ -426,7 +425,7 @@ class _OdometerDialog extends StatefulWidget {
 
 class _OdometerDialogState extends State<_OdometerDialog> {
   late final TextEditingController _controller = TextEditingController(
-    text: widget.currentOdometer.toString(),
+    text: formatBrazilianOdometer(widget.currentOdometer.toString()),
   );
   String? _errorText;
 
@@ -437,7 +436,7 @@ class _OdometerDialogState extends State<_OdometerDialog> {
   }
 
   void _submit() {
-    final value = int.tryParse(_controller.text);
+    final value = parseBrazilianOdometer(_controller.text);
     if (value == null) {
       setState(() => _errorText = 'Informe uma quilometragem válida');
       return;
@@ -452,7 +451,7 @@ class _OdometerDialogState extends State<_OdometerDialog> {
       controller: _controller,
       autofocus: true,
       keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      inputFormatters: [BrazilianOdometerInputFormatter()],
       decoration: InputDecoration(
         labelText: 'Quilometragem atual (km)',
         suffixText: 'km',

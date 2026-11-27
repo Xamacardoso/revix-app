@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/sqlite_vehicle_repository.dart';
 import '../data/vehicle_repository.dart';
 import '../domain/vehicle.dart';
+import 'adaptive_entry_modal.dart';
 import '../../../core/theme/revix_palette.dart';
 import 'vehicle_details_screen.dart';
 import 'vehicle_form_screen.dart';
@@ -79,8 +80,9 @@ class _VehicleDashboardScreenState extends State<VehicleDashboardScreen> {
   }
 
   Future<void> _createVehicle() async {
-    final vehicle = await Navigator.of(context).push<Vehicle>(
-      MaterialPageRoute(builder: (_) => const VehicleFormScreen()),
+    final vehicle = await showAdaptiveEntryModal<Vehicle>(
+      context: context,
+      builder: (_) => const VehicleFormScreen(),
     );
     if (vehicle == null) return;
     await _vehicleRepository.saveVehicle(vehicle);

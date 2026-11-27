@@ -23,8 +23,9 @@
 ## Fluxos de referência
 
 - **Garagem:** título único “Sua garagem” → busca → lista vertical de cards → detalhes do veículo.
-- **Cadastro:** identificação, categoria, marca/modelo e dados do veículo → validações inline → salvar.
-- **Manutenção:** título/tipo/data → km opcional e custos → detalhes e próxima revisão → salvar.
+- **Cadastro e edição de veículo:** abrir modal sem sair da garagem/detalhes → identificação, categoria e dados organizados por seção → validações inline → salvar ou cancelar.
+- **Manutenção:** abrir modal a partir dos detalhes do veículo → título/tipo/data → km opcional e custos → detalhes e próxima revisão → salvar ou cancelar.
+- Em celular, os formulários usam uma folha modal rolável; em desktop, um diálogo central com largura limitada. O formulário permanece utilizável com teclado aberto e conserva ações de salvar/cancelar visíveis.
 
 ## Referências de design
 

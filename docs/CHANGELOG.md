@@ -4,6 +4,8 @@ Mudanças relevantes do Revix. As especificações OpenSpec mantêm o histórico
 
 ## Não lançado
 
+- Alvo desktop Linux para desenvolvimento local com `flutter run -d linux`, hot reload e persistência SQLite FFI.
+- Cadastros/edições de veículos e manutenções em modais adaptativos; quilometragem com separador de milhar e anos futuros bloqueados no formulário de veículo.
 - Barra inferior dos detalhes limitada à altura do botão, preservando a exibição e rolagem dos dados e do histórico.
 - Cards de manutenção abrem a edição ao toque; layout do odômetro e seleção de tipo adaptados a telas menores.
 - Logotipo do Revix integrado ao cabeçalho e ao estado vazio da garagem.

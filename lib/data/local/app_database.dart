@@ -26,7 +26,7 @@ class AppDatabase {
   }
 
   Future<Database> _openApplicationDatabase() async {
-    if (Platform.isWindows) {
+    if (Platform.isWindows || Platform.isLinux) {
       sqfliteFfiInit();
       final supportDirectory = await getApplicationSupportDirectory();
       final appDirectory = Directory(path.join(supportDirectory.path, 'revix'));

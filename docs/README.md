@@ -14,8 +14,9 @@ A organização por decisões de produto, materiais de design, operação e capt
 | [Logotipo](design/logo-usage.md) | Artefato de marca aprovado e locais de uso no app |
 | [Design](design/vehicle-management-wireframe.md) | Fluxos e wireframe textual do gerenciamento de veículos |
 | [Arquitetura e dados](architecture/data-model.md) | Camadas, entidades, persistência e evolução do banco |
-| [Desenvolvimento local](operations/development.md) | Preparação do ambiente, comandos e verificações |
+| [Desenvolvimento local](operations/development.md) | Preparação do ambiente, comandos e verificações, incluindo Linux desktop |
 | [Checklist de entrega](operations/release-checklist.md) | Conferências antes de distribuir builds |
+| [Handoff](HANDOFF.md) | Estado da revisão, validações e pendências para a próxima sessão |
 | [Changelog](CHANGELOG.md) | Mudanças entregues e alterações relevantes |
 | [Capturas de tela](screenshots/README.md) | Convenções para imagens reais do aplicativo |
 

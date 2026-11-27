@@ -4,7 +4,15 @@
 
 - Flutter SDK compatível com `pubspec.yaml`.
 - Android SDK para Android; macOS com Xcode para executar iOS.
+- Linux: Clang, CMake, Ninja, pkg-config, GTK 3 e headers do libstdc++.
 - Windows com ferramentas de build do Visual Studio para alvo Windows.
+
+No Ubuntu/Debian, instale as ferramentas nativas com:
+
+```sh
+sudo apt-get update
+sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
+```
 
 ## Preparar e executar
 
@@ -13,6 +21,8 @@ flutter pub get
 flutter devices
 flutter run -d <device-id>
 ```
+
+No Linux, use `flutter run -d linux` para iniciar a janela em modo debug. Pressione `r` no terminal para hot reload e `R` para hot restart. Para um bundle compilado, execute `flutter build linux`; o resultado fica em `build/linux/<architecture>/release/bundle/`.
 
 ## Verificar alterações
 

@@ -7,7 +7,8 @@ Aplicativo Flutter para acompanhar veículos e seus registros de manutenção. O
 - Flutter SDK estável compatível com as dependências do `pubspec.yaml`.
 - Para Android: Android SDK configurado e um dispositivo ou emulador.
 - Para iOS: macOS com Xcode e um simulador ou dispositivo iOS.
-- Para executar a validação desktop neste workspace: Windows com ferramentas de build do Visual Studio.
+- Para Linux desktop: Clang, CMake, Ninja, pkg-config, GTK 3 e headers do libstdc++.
+- Para Windows desktop: Windows com ferramentas de build do Visual Studio.
 
 ## Executar
 
@@ -21,6 +22,20 @@ Liste os alvos disponíveis:
 
 ```sh
 flutter devices
+```
+
+No Linux, execute em modo debug com hot reload:
+
+```sh
+flutter run -d linux
+```
+
+No terminal do Flutter, pressione `r` para hot reload e `R` para hot restart.
+
+Para gerar o bundle Linux:
+
+```sh
+flutter build linux
 ```
 
 No Windows, execute:
@@ -41,7 +56,7 @@ O SQLite mantém tabelas separadas para veículos e manutenções, relacionadas 
 
 Cada registro recebe UUID, timestamps e `user_id = mock_user_default`. O esquema atual está na versão 3; evoluções devem ser aplicadas por migrações incrementais. Veículos são arquivados sem apagar as manutenções associadas. Valores monetários são armazenados em centavos inteiros.
 
-No Windows, o banco `revix.db` fica na pasta de suporte da aplicação, dentro de `revix/`. Em Android e iOS, fica na pasta de banco padrão fornecida por `sqflite`. Os dados permanecem no aparelho e são mantidos entre reinicializações. Não há cópia em nuvem nesta versão.
+No Windows e Linux, o banco `revix.db` fica na pasta de suporte da aplicação, dentro de `revix/`, usando SQLite FFI. Em Android e iOS, fica na pasta de banco padrão fornecida por `sqflite`. Os dados permanecem no aparelho/computador e são mantidos entre reinicializações. Não há cópia em nuvem nesta versão.
 
 ## Verificações locais
 

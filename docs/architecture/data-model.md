@@ -23,6 +23,10 @@ Contém identificador UUID, `user_id`, `vehicle_id`, título, tipo, data, km opc
 
 ## SQLite
 
+- Windows e Linux inicializam `sqflite_common_ffi` e armazenam `revix.db` em uma pasta `revix/` dentro do diretório de suporte da aplicação.
+- Android e iOS usam `sqflite` e o diretório padrão de banco de dados da plataforma.
+- Todos os alvos usam as mesmas tabelas, migrações e regras de integridade.
+
 - Versão 1: tabelas de veículos e manutenções com índices e chave estrangeira composta.
 - Versão 2: permite `odometer_at_service` nulo, preservando registros e recriando índices.
 - Versão 3: adiciona `vehicle_type` com default `CAR`, preservando veículos existentes.

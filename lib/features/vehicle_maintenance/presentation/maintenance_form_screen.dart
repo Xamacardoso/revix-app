@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../vehicle_management/domain/vehicle.dart';
+import '../../vehicle_management/presentation/brazilian_odometer.dart';
+import '../../vehicle_management/presentation/entry_form_components.dart';
 import '../domain/maintenance_record.dart';
 
 class MaintenanceFormScreen extends StatefulWidget {
@@ -24,10 +26,11 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
     text: widget.initialRecord?.title ?? '',
   );
   late final _odometerController = TextEditingController(
-    text:
-        (widget.initialRecord?.odometerAtService ??
-                widget.vehicle.currentOdometer)
-            .toString(),
+    text: formatBrazilianOdometer(
+      (widget.initialRecord?.odometerAtService ??
+              widget.vehicle.currentOdometer)
+          .toString(),
+    ),
   );
   late final _partsController = TextEditingController(
     text: _moneyText(widget.initialRecord?.costPartsCents),
@@ -45,7 +48,11 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
     text: widget.initialRecord?.notes ?? '',
   );
   late final _nextOdometerController = TextEditingController(
-    text: widget.initialRecord?.nextRecommendedOdometer?.toString() ?? '',
+    text: widget.initialRecord?.nextRecommendedOdometer == null
+        ? ''
+        : formatBrazilianOdometer(
+            widget.initialRecord!.nextRecommendedOdometer.toString(),
+          ),
   );
   late DateTime _date = widget.initialRecord?.date ?? DateTime.now();
   DateTime? _nextDate;
@@ -117,7 +124,7 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
       title: _titleController.text.trim(),
       type: _type,
       date: DateTime(_date.year, _date.month, _date.day),
-      odometerAtService: int.tryParse(_odometerController.text),
+      odometerAtService: parseBrazilianOdometer(_odometerController.text),
       costPartsCents: partsCost,
       costLaborCents: laborCost,
       totalCostCents: partsCost != null && laborCost != null
@@ -126,7 +133,9 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
       serviceProvider: _optional(_providerController.text),
       notes: _optional(_notesController.text),
       nextRecommendedDate: _nextDate,
-      nextRecommendedOdometer: int.tryParse(_nextOdometerController.text),
+      nextRecommendedOdometer: parseBrazilianOdometer(
+        _nextOdometerController.text,
+      ),
       createdAt: widget.initialRecord?.createdAt,
     );
     Navigator.of(context).pop(record);
@@ -135,155 +144,224 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.initialRecord != null;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditing ? 'Editar manutenção' : 'Nova manutenção'),
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: Column(
+        children: [
+          EntryFormHeader(
+            title: isEditing ? 'Editar manutenção' : 'Registrar ação',
+            subtitle:
+                '${widget.vehicle.name} · ${widget.vehicle.brand} ${widget.vehicle.model}',
+            icon: Icons.build_outlined,
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: Form(
+              key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 520;
+                  return ListView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                    children: [
+                      const EntryFormSectionHeader(
+                        title: 'Serviço realizado',
+                        subtitle: 'Descreva quando e o que foi feito.',
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        key: const ValueKey('maintenance-title-field'),
+                        controller: _titleController,
+                        decoration: _fieldDecoration(
+                          labelText: 'Título *',
+                          icon: Icons.title_outlined,
+                          help: 'Resumo curto do serviço realizado.',
+                        ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? 'Informe um título'
+                            : null,
+                      ),
+                      const SizedBox(height: 14),
+                      _pair(
+                        compact: compact,
+                        first: DropdownButtonFormField<MaintenanceType>(
+                          key: const ValueKey('maintenance-type-field'),
+                          isExpanded: true,
+                          initialValue: _type,
+                          decoration: _fieldDecoration(
+                            labelText: 'Tipo *',
+                            icon: Icons.category_outlined,
+                            help:
+                                'Classifique como preventiva, corretiva ou revisão.',
+                          ),
+                          items: MaintenanceType.values
+                              .map(
+                                (type) => DropdownMenuItem(
+                                  value: type,
+                                  child: Text(_typeLabel(type)),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) setState(() => _type = value);
+                          },
+                        ),
+                        second: OutlinedButton.icon(
+                          onPressed: _pickDate,
+                          icon: const Icon(Icons.calendar_today_outlined),
+                          label: Text('Data: ${_dateText(_date)}'),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        key: const ValueKey('maintenance-odometer-field'),
+                        controller: _odometerController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [BrazilianOdometerInputFormatter()],
+                        decoration: _fieldDecoration(
+                          labelText: 'Quilometragem do serviço (km)',
+                          icon: Icons.speed_outlined,
+                          help:
+                              'Km do veículo quando o serviço foi feito. Pode deixar em branco.',
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      const EntryFormSectionHeader(
+                        title: 'Custos',
+                        subtitle:
+                            'Informe peças e mão de obra para calcular o total.',
+                      ),
+                      const SizedBox(height: 16),
+                      _pair(
+                        compact: compact,
+                        first: TextFormField(
+                          key: const ValueKey('maintenance-parts-field'),
+                          controller: _partsController,
+                          keyboardType: TextInputType.number,
+                          decoration: _fieldDecoration(
+                            labelText: 'Peças (R\$)',
+                            icon: Icons.handyman_outlined,
+                            help: 'Valor gasto com peças. Informe em reais.',
+                          ),
+                        ),
+                        second: TextFormField(
+                          key: const ValueKey('maintenance-labor-field'),
+                          controller: _laborController,
+                          keyboardType: TextInputType.number,
+                          decoration: _fieldDecoration(
+                            labelText: 'Mão de obra (R\$)',
+                            icon: Icons.engineering_outlined,
+                            help: 'Valor da mão de obra. Informe em reais.',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        key: const ValueKey('maintenance-total-field'),
+                        controller: _totalController,
+                        keyboardType: TextInputType.number,
+                        decoration: _fieldDecoration(
+                          labelText: 'Total (R\$)',
+                          icon: Icons.payments_outlined,
+                          help:
+                              'Calculado pelas peças e mão de obra; também pode ser informado manualmente.',
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      const EntryFormSectionHeader(
+                        title: 'Detalhes',
+                        subtitle:
+                            'Adicione informações úteis para consultar depois.',
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _providerController,
+                        decoration: _fieldDecoration(
+                          labelText: 'Oficina ou prestador',
+                          icon: Icons.storefront_outlined,
+                          help: 'Nome da oficina, mecânico ou prestador.',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _notesController,
+                        minLines: 2,
+                        maxLines: 4,
+                        decoration: _fieldDecoration(
+                          labelText: 'Observações',
+                          icon: Icons.notes_outlined,
+                          help: 'Peças, marcas, recomendações ou diagnóstico.',
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      const EntryFormSectionHeader(
+                        title: 'Próxima manutenção',
+                        subtitle: 'Opcional: planeje a próxima revisão.',
+                      ),
+                      const SizedBox(height: 16),
+                      _pair(
+                        compact: compact,
+                        first: OutlinedButton.icon(
+                          onPressed: () => _pickDate(recommendation: true),
+                          icon: const Icon(Icons.event_repeat_outlined),
+                          label: Text(
+                            _nextDate == null
+                                ? 'Prever uma data'
+                                : 'Data: ${_dateText(_nextDate!)}',
+                          ),
+                        ),
+                        second: TextFormField(
+                          key: const ValueKey(
+                            'maintenance-next-odometer-field',
+                          ),
+                          controller: _nextOdometerController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [BrazilianOdometerInputFormatter()],
+                          decoration: _fieldDecoration(
+                            labelText: 'Quilometragem prevista (km)',
+                            icon: Icons.route_outlined,
+                            help: 'Km estimado para a próxima revisão.',
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+          EntryFormActions(
+            saveLabel: isEditing ? 'Salvar alterações' : 'Salvar manutenção',
+            onCancel: () => Navigator.of(context).pop(),
+            onSave: _save,
+          ),
+        ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            TextFormField(
-              controller: _titleController,
-              decoration: _fieldDecoration(
-                labelText: 'Título *',
-                icon: Icons.build_outlined,
-                help: 'Resumo curto do serviço realizado.',
-              ),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Informe um título'
-                  : null,
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<MaintenanceType>(
-              isExpanded: true,
-              initialValue: _type,
-              decoration: _fieldDecoration(
-                labelText: 'Tipo *',
-                icon: Icons.category_outlined,
-                help: 'Classifique como preventiva, corretiva ou revisão.',
-              ),
-              items: MaintenanceType.values
-                  .map(
-                    (type) => DropdownMenuItem(
-                      value: type,
-                      child: Text(_typeLabel(type)),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _type = value);
-              },
-            ),
-            const SizedBox(height: 14),
-            Tooltip(
-              message: 'Dia em que o serviço foi realizado.',
-              child: OutlinedButton.icon(
-                onPressed: _pickDate,
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text('Data do serviço: ${_dateText(_date)}'),
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _odometerController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _fieldDecoration(
-                labelText: 'Quilometragem do serviço (km)',
-                icon: Icons.speed_outlined,
-                help:
-                    'Km do veículo quando o serviço foi feito. Pode deixar em branco.',
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _partsController,
-              keyboardType: TextInputType.number,
-              decoration: _fieldDecoration(
-                labelText: 'Custo de peças (R\$)',
-                icon: Icons.handyman_outlined,
-                help: 'Valor gasto com peças. Informe em reais.',
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _laborController,
-              keyboardType: TextInputType.number,
-              decoration: _fieldDecoration(
-                labelText: 'Mão de obra (R\$)',
-                icon: Icons.engineering_outlined,
-                help: 'Valor da mão de obra. Informe em reais.',
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _totalController,
-              keyboardType: TextInputType.number,
-              decoration: _fieldDecoration(
-                labelText: 'Custo total (R\$)',
-                icon: Icons.payments_outlined,
-                help:
-                    'Soma das peças e da mão de obra; pode ser informado manualmente.',
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _providerController,
-              decoration: _fieldDecoration(
-                labelText: 'Oficina ou prestador',
-                icon: Icons.storefront_outlined,
-                help: 'Nome da oficina, mecânico ou prestador do serviço.',
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _notesController,
-              minLines: 2,
-              maxLines: 4,
-              decoration: _fieldDecoration(
-                labelText: 'Observações',
-                icon: Icons.notes_outlined,
-                help:
-                    'Detalhes úteis, como peças, marcas, recomendações ou diagnóstico.',
-              ),
-            ),
-            const SizedBox(height: 14),
-            Tooltip(
-              message: 'Data sugerida para a próxima manutenção.',
-              child: OutlinedButton.icon(
-                onPressed: () => _pickDate(recommendation: true),
-                icon: const Icon(Icons.event_repeat_outlined),
-                label: Text(
-                  _nextDate == null
-                      ? 'Previsão da próxima data'
-                      : 'Próxima data: ${_dateText(_nextDate!)}',
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _nextOdometerController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _fieldDecoration(
-                labelText: 'Previsão de km da próxima revisão',
-                icon: Icons.route_outlined,
-                help: 'Km estimado para a próxima troca ou revisão.',
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(20),
-        child: FilledButton(
-          onPressed: _save,
-          child: Text(isEditing ? 'Salvar alterações' : 'Salvar manutenção'),
-        ),
-      ),
+    );
+  }
+
+  Widget _pair({
+    required bool compact,
+    required Widget first,
+    required Widget second,
+  }) {
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [first, const SizedBox(height: 14), second],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: first),
+        const SizedBox(width: 14),
+        Expanded(child: second),
+      ],
     );
   }
 }
@@ -295,9 +373,12 @@ InputDecoration _fieldDecoration({
 }) => InputDecoration(
   labelText: labelText,
   prefixIcon: Icon(icon),
-  suffixIcon: Tooltip(
-    message: help,
-    child: IconButton(onPressed: () {}, icon: const Icon(Icons.help_outline)),
+  suffixIcon: Padding(
+    padding: const EdgeInsets.all(12),
+    child: Tooltip(
+      message: help,
+      child: Icon(Icons.help_outline, size: 20, semanticLabel: help),
+    ),
   ),
 );
 

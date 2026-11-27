@@ -34,17 +34,20 @@ void main() {
         await tester.binding.setSurfaceSize(size);
         await tester.pumpWidget(
           MaterialApp(
-            home: VehicleDetailsScreen(
-              vehicle: vehicle,
-              vehicleRepository: repository,
-              maintenanceRepository: _FakeMaintenanceRepository([
-                MaintenanceRecord(
-                  vehicleId: vehicle.id,
-                  title: 'Troca de óleo',
-                  type: MaintenanceType.preventive,
-                  date: DateTime(2026, 6, 1),
-                ),
-              ]),
+            home: MediaQuery(
+              data: MediaQueryData(size: size),
+              child: VehicleDetailsScreen(
+                vehicle: vehicle,
+                vehicleRepository: repository,
+                maintenanceRepository: _FakeMaintenanceRepository([
+                  MaintenanceRecord(
+                    vehicleId: vehicle.id,
+                    title: 'Troca de óleo',
+                    type: MaintenanceType.preventive,
+                    date: DateTime(2026, 6, 1),
+                  ),
+                ]),
+              ),
             ),
           ),
         );
@@ -64,7 +67,22 @@ void main() {
         await tester.tap(find.text('Troca de óleo'));
         await tester.pumpAndSettle();
         expect(find.text('Editar manutenção'), findsOneWidget);
-        expect(find.text('Troca de óleo'), findsOneWidget);
+        expect(
+          tester
+              .widget<TextFormField>(
+                find.byKey(const ValueKey('maintenance-title-field')),
+              )
+              .controller
+              ?.text,
+          'Troca de óleo',
+        );
+        if (size.width < 720) {
+          expect(find.byType(BottomSheet), findsOneWidget);
+        } else {
+          expect(find.byType(Dialog), findsOneWidget);
+        }
+        await tester.tap(find.text('Cancelar'));
+        await tester.pumpAndSettle();
         await tester.pumpWidget(const SizedBox.shrink());
       }
     },
@@ -75,10 +93,13 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: VehicleDetailsScreen(
-          vehicle: vehicle,
-          vehicleRepository: repository,
-          maintenanceRepository: _FakeMaintenanceRepository(),
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(412, 915)),
+          child: VehicleDetailsScreen(
+            vehicle: vehicle,
+            vehicleRepository: repository,
+            maintenanceRepository: _FakeMaintenanceRepository(),
+          ),
         ),
       ),
     );
@@ -86,7 +107,10 @@ void main() {
 
     await tester.tap(find.text('Atualizar km'));
     await tester.pumpAndSettle();
+    final odometerField = tester.widget<TextField>(find.byType(TextField));
+    expect(odometerField.controller?.text, '52.000');
     await tester.enterText(find.byType(TextField), '52300');
+    expect(odometerField.controller?.text, '52.300');
     await tester.tap(find.text('Atualizar'));
     await tester.pumpAndSettle();
 
@@ -114,13 +138,20 @@ void main() {
     expect(find.byIcon(VehicleType.motorcycle.icon), findsOneWidget);
   });
 
-  testWidgets('opens vehicle form prefilled for editing', (tester) async {
+  testWidgets('opens vehicle form prefilled for editing in a modal', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
-        home: VehicleDetailsScreen(
-          vehicle: vehicle,
-          vehicleRepository: repository,
-          maintenanceRepository: _FakeMaintenanceRepository(),
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(412, 915)),
+          child: VehicleDetailsScreen(
+            vehicle: vehicle,
+            vehicleRepository: repository,
+            maintenanceRepository: _FakeMaintenanceRepository(),
+          ),
         ),
       ),
     );
@@ -130,14 +161,37 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar veículo'));
     await tester.pumpAndSettle();
-    await tester.drag(
-      find.byType(SingleChildScrollView),
-      const Offset(0, -900),
-    );
-    await tester.pumpAndSettle();
 
     expect(find.text('Editar veículo'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('vehicle-name-field')),
+          )
+          .controller
+          ?.text,
+      'Meu Civic',
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('vehicle-odometer-field')),
+      160,
+      scrollable: find
+          .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('vehicle-odometer-field')),
+          )
+          .controller
+          ?.text,
+      '52.000',
+    );
     expect(find.text('Salvar alterações'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('filters maintenance timeline and includes inspections in all', (
